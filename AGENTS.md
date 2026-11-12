@@ -12,11 +12,11 @@ Keep the template generic. Anything specific to one app belongs in that app's re
 
 ## Toolchain
 
-Flutter is pinned to **3.47.0** (Dart 3.13) via FVM (`.fvmrc`). Always prefix with `fvm` so you match the pinned SDK.
+Flutter is pinned to **3.50.0** (Dart 3.14) via FVM (`.fvmrc`). Always prefix with `fvm` so you match the pinned SDK.
 
 If the Dart MCP server (`dart-mcp-server`) is available, prefer its tools (`analyze_files`, `dart_format`, `dart_fix`, `list_devices`, `hot_reload`, `hot_restart`) over the CLI. The commands below are the fallback.
 
-Freezed is **4.x**. Data classes are `abstract class X with _$X`, unions are `sealed class X with _$X`. An `analyzer: ^14` override in `pubspec.yaml` keeps codegen working on Dart 3.13; don't drop it without checking `build_runner` still runs.
+Freezed is **4.x**. Data classes are `abstract class X with _$X`, unions are `sealed class X with _$X`.
 
 ## Commands
 

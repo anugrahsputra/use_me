@@ -5,7 +5,7 @@ publish_to: "none" # Remove this line if you wish to publish to pub.dev
 version: 0.0.1+1
 
 environment:
-  sdk: ^3.13.0
+  sdk: ^3.14.0
 
 dependencies:
   flutter:
@@ -42,6 +42,8 @@ dependencies:
   talker_bloc_logger: ^5.1.17
   talker_dio_logger: ^5.1.17
   uuid: ^4.6.0
+  material_ui: ^1.11.0
+  cupertino_ui: ^1.1.6
 
 dev_dependencies:
   sentry_dart_plugin: ^3.3.0
@@ -91,11 +93,3 @@ sentry:
   upload_source_maps: true
   project: use-me
   org: personal-gmp
-
-# freezed 3.x emits `final` in generated constructor params, which Dart 3.13
-# rejects. freezed 4 fixes it but needs analyzer >=13, and hive_ce_generator
-# 1.11.3 needs analyzer ^14. `test` 1.31.1 caps analyzer at <14 and can't move
-# because flutter_test pins test_api 0.7.12. analyzer is a build-time-only
-# dependency of the test runner, so overriding it unblocks codegen.
-dependency_overrides:
-  analyzer: ^14.0.0

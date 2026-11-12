@@ -46,7 +46,7 @@ Underlying form:
 fvm flutter run --flavor latte -t lib/main_latte.dart --dart-define-from-file=.env.latte.json
 ```
 
-Flutter is pinned to **3.47.0** via FVM (`.fvmrc`). Prefer `fvm flutter` / `fvm dart`.
+Flutter is pinned to **3.50.0** via FVM (`.fvmrc`). Prefer `fvm flutter` / `fvm dart`.
 
 **VS Code:**
 Open the `Run & Debug` panel and select either **Latte**, **Macchiato**, or **Espresso**.

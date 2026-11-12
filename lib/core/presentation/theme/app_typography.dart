@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 // No fontFamily on purpose, so text uses the platform font. To brand an app
 // built from this template, set one here and declare it in pubspec.yaml.

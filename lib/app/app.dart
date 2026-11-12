@@ -3,7 +3,7 @@ export 'app_initialize.dart';
 export 'app_splash.dart';
 export 'talker_overlay.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:talker_flutter/talker_flutter.dart';
 import 'package:use_me/app/talker_overlay.dart';
 import 'package:use_me/core/core.dart';
@@ -40,11 +40,9 @@ class App extends StatelessWidget {
               child: TalkerOverlay(child: child ?? const SizedBox.shrink()),
             ),
 
-            // localizationsDelegates: const [
+            // localizationsDelegates: [
             //   AppLocalizations.delegate,
-            //   GlobalMaterialLocalizations.delegate,
-            //   GlobalWidgetsLocalizations.delegate,
-            //   GlobalCupertinoLocalizations.delegate,
+            //   ...GlobalMaterialLocalizations.delegates,
             // ],
             // supportedLocales: AppLocalizations.supportedLocales,
           ),
