@@ -124,7 +124,18 @@ Don't spawn subagents or a multi-agent panel for work a single agent finishes in
 
 When several agents work in parallel, state file ownership upfront so they don't collide.
 
+## Skills to load
+
+Every AI agent loads these skills at the start of a session.
+
+- `/antislop`
+- `/unslop`
+- `/karpathy-guidelines`
+- `/in-your-own-words`
+
 ## Workspace
+
+Facts for the multi-agent setup in `WORKSPACE.md`. Any agent can use them.
 
 - Analyze: `fvm flutter analyze` reports `No issues found!`
 - Test: `fvm flutter test <test files for the change>`, then `fvm flutter test` before reporting done.
