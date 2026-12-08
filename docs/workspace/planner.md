@@ -81,36 +81,49 @@ Do not close panes you did not create.
 
 ## Launch
 
-Every role starts on its primary. "Fallback" says when to switch.
+| Role     | Kind     | Model      | Effort          |
+| -------- | -------- | ---------- | --------------- |
+| executor | `claude` | Sonnet 5.5 | the plan's      |
+| reviewer | `claude` | Opus 5.5   | `high`, fixed   |
 
-| Role     | Slot     | Kind       | Model               |
-| -------- | -------- | ---------- | ------------------- |
-| executor | primary  | `opencode` | DeepSeek V4.1 Flash |
-| executor | fallback | `claude`   | Sonnet 5.5          |
-| reviewer | primary  | `opencode` | MiMo V2.6 Flash     |
-| reviewer | fallback | `claude`   | Haiku 5.5           |
+The executor writes code from a plan that already holds the decisions, which Sonnet does
+well. The reviewer reads only the diff, so the stronger model costs little and catches
+more.
 
 Arguments after `--` for each:
 
 ```bash
-# executor, primary. Use herdr-executor-max instead for xhigh plans, see "Effort".
---agent herdr-executor
+# executor
+--model claude-sonnet-5-5 --effort <plan's effort> --autocompact 350000 \
+  --disallowedTools Agent \
+    "Bash(git commit *)" "Bash(rtk git commit *)" "Bash(git stash *)" "Bash(rtk git stash *)" \
+    "Bash(git checkout *)" "Bash(rtk git checkout *)" "Bash(git switch *)" "Bash(rtk git switch *)" \
+    "Bash(git reset *)" "Bash(rtk git reset *)" "Bash(git restore *)" "Bash(rtk git restore *)" \
+    "Bash(git rebase *)" "Bash(rtk git rebase *)" "Bash(git merge *)" "Bash(rtk git merge *)" \
+    "Bash(git push *)" "Bash(rtk git push *)"
 
-# executor, fallback
---model claude-sonnet-5-5 --effort <plan's effort>
-
-# reviewer, primary
---agent herdr-reviewer
-
-# reviewer, fallback
---model claude-haiku-5-5 --effort high \
-  --disallowedTools Edit Write NotebookEdit Task \
-  --allowedTools "Bash(git diff:*)" "Bash(git ls-files:*)" "Bash(git log:*)" \
-    "Bash(git show:*)" "Bash(git status:*)" "Bash(herdr-ask whoami:*)" "Bash(jq:*)"
+# reviewer
+--model claude-opus-5-5 --effort high --autocompact 350000 --permission-mode dontAsk \
+  --disallowedTools Edit Write NotebookEdit Agent \
+  --allowedTools \
+    "Bash(git diff *)" "Bash(rtk git diff *)" "Bash(git ls-files *)" "Bash(rtk git ls-files *)" \
+    "Bash(git log *)" "Bash(rtk git log *)" "Bash(git show *)" "Bash(rtk git show *)" \
+    "Bash(git status *)" "Bash(rtk git status *)" "Bash(jq *)" "Bash(rtk jq *)" \
+    "Bash(herdr-ask whoami)" "Bash(herdr-ask target *)"
 ```
 
-The OpenCode agents are defined once per machine. See `docs/workspace/setup.md`. A
-`Launch:` fact in `AGENTS.md` replaces a role's commands for that project.
+`dontAsk` denies any shell command the reviewer isn't allowed instead of asking, because
+an ask raises a dialog that only the user can answer. Claude Code checks each part of a
+chained command, so `herdr-ask target` is allowed too: "Who you are" runs it right after
+`whoami`.
+
+Every git and `jq` rule comes in two forms because the RTK hook rewrites `git diff` to
+`rtk git diff` before Claude Code checks permissions. A rule with only the plain form
+never matches. Keep both forms on any rule you add.
+
+The tool lists take every argument after them, so nothing may follow them on the command
+line. `--autocompact 350000` compacts at 350k tokens. A `Launch:` fact in `AGENTS.md`
+replaces a role's commands for that project.
 
 ## Effort
 
@@ -119,17 +132,9 @@ The OpenCode agents are defined once per machine. See `docs/workspace/setup.md`.
 - `xhigh` when the executor has to reason about state the plan can't spell out. A refactor
   that crosses several features, or code where ordering and retries matter.
 
-How each executor takes the plan's level:
-
-| Effort   | OpenCode primary     | Sonnet 5.5 fallback |
-| -------- | -------------------- | ------------------- |
-| `medium` | `herdr-executor`     | `--effort medium`   |
-| `high`   | `herdr-executor`     | `--effort high`     |
-| `xhigh`  | `herdr-executor-max` | `--effort xhigh`    |
-
-Never run Sonnet 5.5 at `max`. At that level it spreads work across subagents and edits
-past the plan's boundary. The reviewer's effort is fixed in "Launch" and does not follow
-the plan.
+The executor takes the plan's level as `--effort`. Never run Sonnet 5.5 at `max`. At that
+level it spreads work across subagents and edits past the plan's boundary. The reviewer's
+effort is fixed in "Launch" and does not follow the plan.
 
 An `Effort:` fact in `AGENTS.md` adds project examples. It does not replace this list.
 
@@ -143,12 +148,11 @@ This splits your pane to the right, or the pane labeled `<label>` downward, with
 focus. It labels the new pane, then starts the agent. The label comes first because an
 agent that reads its label before the rename gets `unlabeled` and stops to ask. If the
 start fails, the agent is usually sitting on a trust or login prompt. Tell the user which
-pane, unless the pane shows a provider error. Then see "Fallback".
+pane.
 
 Set effort through launch arguments, never with a command inside the pane. Claude Code's
 `/effort` persists into the user's next session, so an executor that runs it changes the
-user's own default. OpenCode takes its effort from the agent file, so pick the agent, don't
-switch variants in the pane.
+user's own default.
 
 Only Claude Code reads `WORKSPACE.md` without being told, and only where `CLAUDE.md`
 imports it. So the first prompt to every fresh agent tells it what to read. Put that in the
@@ -194,44 +198,6 @@ herdr-ask start --below executor reviewer <kind> -- <args>
 Never move a pane after its agent has started. A moved agent's TUI stays drawn for the old
 size, and the pane glitches.
 
-## Fallback
-
-Each role falls back on its own. Move a role to its fallback when any of these hold:
-
-- `herdr-ask start` fails and the pane shows a provider error, not a trust or login prompt.
-- The pane shows a rate limit, quota, or model-unavailable error. Free tiers hit these
-  first.
-- `herdr-ask` returns `4` or `5`, and the pane shows the model errored or stopped mid-turn
-  rather than a dialog.
-- Executor only. The same verification step fails twice on one plan, in the executor's own
-  report or when you rerun it.
-- Reviewer only. Two findings in a row turn out false when you check them.
-
-Do not fall back on `plan-wrong` or `needs-input`. Those are about the plan, and a
-different model will hit them too.
-
-The fallback is paid, so tell the user before you switch, then switch without waiting:
-
-```bash
-herdr-ask notify planner "executor falling back to Sonnet 5.5: <reason>"
-```
-
-Panes are created where they stay, and the reviewer sits under the executor. So:
-
-- Reviewer only. `herdr-ask stop reviewer`, then start it with `--below executor` on its
-  fallback.
-- Executor. Stop the reviewer, then the executor. Start the executor on its fallback, then
-  start the reviewer under it on whichever slot it was running.
-
-Tell a fallback executor it is picking up mid-plan. Add one line to its bootstrap prompt:
-
-```text
-A previous executor stopped partway through this plan. Follow "Fallback handoff" in your role file.
-```
-
-A role stays on its fallback until the plan is committed. The next plan starts both roles
-on their primaries again.
-
 ## Between tasks
 
 A new task means a new plan file and an empty context for the executor and the reviewer.
@@ -239,18 +205,11 @@ Leftover context carries old file contents and approaches the reviewer already r
 and an agent will act on them as if they were current. Review fixes on the same plan stay
 in the same context, since the executor needs it to act on the findings.
 
-Once you have committed the finished plan, clear both panes, then bootstrap. The clear
-command depends on the kind running in the pane:
-
-| Kind       | Clear    |
-| ---------- | -------- |
-| `opencode` | `/new`   |
-| `claude`   | `/clear` |
-| `codex`    | `/clear` |
+Once you have committed the finished plan, clear both panes, then bootstrap:
 
 ```bash
-herdr-ask run executor "/new"
-herdr-ask run reviewer "/new"
+herdr-ask run executor "/clear"
+herdr-ask run reviewer "/clear"
 herdr-ask prompt executor "<bootstrap prompt plus the plan path>"
 ```
 
@@ -258,17 +217,10 @@ herdr-ask prompt executor "<bootstrap prompt plus the plan path>"
 `herdr-ask prompt`, because it shows almost no activity and the wait stalls. The panes keep
 their ids and their place in the layout.
 
-Clearing keeps the agent and effort the pane was launched with. Restart instead of
-clearing when:
-
-- Either role ran on its fallback during the last plan. Stop both, then start both on
-  their primaries as in "Layout".
-- The new plan needs a different executor agent or effort than the running one. On
-  OpenCode that means crossing into or out of `xhigh`. On a Sonnet fallback, ask the user
-  whether to restart at the new effort or keep the current one.
-
-Restart a pane with `herdr-ask stop`, then `herdr-ask start` as in "Layout". If a pane is
-gone, start it the same way.
+`/clear` keeps the effort the pane was launched with. If the new plan's `Effort:` differs
+from the running executor's, ask the user whether to restart that pane at the new effort
+or keep the current one. Restart a pane with `herdr-ask stop`, then `herdr-ask start` as in
+"Layout". If a pane is gone, start it the same way.
 
 ## Adding a project
 

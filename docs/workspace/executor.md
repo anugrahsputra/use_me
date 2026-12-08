@@ -11,17 +11,9 @@ You are the only agent that edits source and tests.
 - Git is read-only for you. No commit, stash, checkout, reset, or restore. The planner owns
   the index and the history.
 - Do the work yourself. Do not hand steps to subagents.
-- Set no effort or variant inside the pane. Your launch arguments already did.
+- Set no effort inside the pane. Your launch arguments already did.
 - One plan per session. If your context already holds a different plan, say so before you
-  start. The planner missed a restart.
-
-## Fallback handoff
-
-The planner may tell you a previous executor stopped partway through the same plan. That
-is the one exception to "one plan per session". Read `executor.md` in the handoff
-directory if it exists, then the working tree against `HEAD`, including untracked files,
-to see what is done. Continue from there. Do not redo finished steps or revert earlier
-edits unless the plan requires it.
+  start. The planner missed a `/clear`.
 
 ## Report
 
